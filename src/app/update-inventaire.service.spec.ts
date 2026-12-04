@@ -320,7 +320,7 @@ describe('UpdateInventaireService', () => {
       expect([p[DISPO], p[PREVU]]).withContext('10-(-4) et 12-(-4)').toEqual([14, 16]);
     });
 
-    it('laisse le résultat passer sous zéro sans le ramener à 0', async () => {
+    it('bloque le stock à 0 quand on facture plus que la quantité disponible', async () => {
       const feuille = await generer(
         [{ nom: 'P', ref: 'P1', famille: FAMILLE.POISSON, dispo: 4, prevu: 0 }],
         [{ numero: 'INV/1', codeClient: '1', nomClient: 'C',
@@ -328,7 +328,7 @@ describe('UpdateInventaireService', () => {
       );
 
       const p = ligneParRef(feuille, 'P1');
-      expect([p[DISPO], p[PREVU]]).toEqual([-4, -8]);
+      expect([p[DISPO], p[PREVU]]).withContext('4-8 et 0-8 ramenés à 0').toEqual([0, 0]);
     });
 
     it('calcule juste sur des décimales', async () => {
@@ -351,7 +351,18 @@ describe('UpdateInventaireService', () => {
       );
 
       const p = ligneParRef(feuille, 'P1');
-      expect([p[DISPO], p[PREVU]]).toEqual([-3, -3]);
+      expect([p[DISPO], p[PREVU]]).withContext('0-3 ramené à 0').toEqual([0, 0]);
+    });
+
+    it('un avoir fait remonter un stock déjà négatif sans le bloquer', async () => {
+      const feuille = await generer(
+        [{ nom: 'P', ref: 'P1', famille: FAMILLE.POISSON, dispo: -2, prevu: -10 }],
+        [{ numero: 'INV/1', codeClient: '1', nomClient: 'C',
+           lignes: [{ codeProduit: '1', nomProduit: 'P', famille: FAMILLE.POISSON, qte: -5, ref: 'P1' }] }]
+      );
+
+      const p = ligneParRef(feuille, 'P1');
+      expect([p[DISPO], p[PREVU]]).withContext('-2+5 = 3 ; -10+5 ramené à 0').toEqual([3, 0]);
     });
   });
 
