@@ -62,8 +62,8 @@ export class UpdateInventaireService {
   }
 
   /*Recopie l'inventaire en retirant les 2 colonnes inutiles et en retranchant
-  les quantités facturées. Une quantité facturée négative (avoir, retour)
-  augmente donc le stock. Une référence facturée absente de l'inventaire y est
+  les quantités facturées, sans jamais descendre sous 0. Une quantité facturée
+  négative (avoir, retour) augmente donc le stock. Une référence facturée absente de l'inventaire y est
   ajoutée en fin de fichier avec une quantité de 0 (rien n'est déduit).
   Le fichier d'origine n'est pas modifié.*/
   async genererInventaireMisAJour(inventaire : ExcelJS.Workbook, totaux : Map<string, TotalReference>, nomFichier : string) : Promise<ResultatMaj> {
@@ -128,8 +128,8 @@ export class UpdateInventaireService {
       let valeurs = colonnesGardees.map(col => {
         let valeur = valeurCellule(row.getCell(col).value);
         if (!total || colsQte.indexOf(col) === -1) return valeur;
-        //quantité facturée retranchée du stock ; négatif volontairement conservé
-        return this.arrondir((Number(valeur) || 0) - total.qte);
+        //quantité facturée retranchée du stock ; un stock ne descend jamais sous 0
+        return Math.max(0, this.arrondir((Number(valeur) || 0) - total.qte));
       });
 
       feuille.addRow(valeurs);
